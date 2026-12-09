@@ -21,12 +21,12 @@
   },
   "hours": {
     "tuesday": "9:00 AM – 5:00 PM",
-    "footer_weekdays": "Tues–Sat: 9:00 AM – 5:00 PM",
+    "footer_weekdays": "Service Department Tues–Fri: 9:00 AM – 5:00 PM",
     "monday": "Closed",
     "sunday": "Closed",
-    "footer_sunday": "Closed Sunday and Monday",
+    "footer_sunday": "Closed Saturday, Sunday and Monday",
     "wednesday": "9:00 AM – 5:00 PM",
-    "saturday": "9:00 AM – 5:00 PM",
+    "saturday": "Closed",
     "thursday": "9:00 AM – 5:00 PM",
     "friday": "9:00 AM – 5:00 PM"
   },
