@@ -9,6 +9,80 @@ const modalClose = document.getElementById('modal-close');
 
 let boats = [];
 
+// Native dialogs keep keyboard focus inside the active viewer, including when
+// opened above a boat's details. Original uploads are never resized or cropped.
+const photoViewer = makeElement('dialog', 'photo-viewer');
+photoViewer.setAttribute('aria-label', 'Boat photo viewer');
+const photoToolbar = makeElement('div', 'photo-viewer-toolbar');
+const photoCounter = makeElement('p', 'photo-viewer-counter');
+photoCounter.setAttribute('aria-live', 'polite');
+const photoOriginal = makeElement('a', 'photo-viewer-original', 'Open original');
+photoOriginal.target = '_blank';
+photoOriginal.rel = 'noopener noreferrer';
+const photoClose = makeElement('button', 'photo-viewer-control', 'Close ×');
+photoClose.type = 'button';
+photoClose.setAttribute('aria-label', 'Close photo viewer');
+photoToolbar.append(photoCounter, photoOriginal, photoClose);
+const photoStage = makeElement('div', 'photo-viewer-stage');
+const photoPrevious = makeElement('button', 'photo-viewer-control', '‹');
+photoPrevious.type = 'button';
+photoPrevious.setAttribute('aria-label', 'Previous photo');
+const photoFull = document.createElement('img');
+photoFull.className = 'photo-viewer-image';
+photoFull.decoding = 'async';
+const photoNext = makeElement('button', 'photo-viewer-control', '›');
+photoNext.type = 'button';
+photoNext.setAttribute('aria-label', 'Next photo');
+photoStage.append(photoPrevious, photoFull, photoNext);
+photoViewer.append(photoToolbar, photoStage);
+document.body.appendChild(photoViewer);
+let viewerImages = [];
+let viewerIndex = 0;
+let viewerTitle = '';
+
+function boatImages(boat) {
+  return [...new Set([boat.cover_image, ...(Array.isArray(boat.gallery) ? boat.gallery : [])]
+    .filter((src) => typeof src === 'string' && src.trim()))];
+}
+
+function showViewerPhoto(index) {
+  viewerIndex = (index + viewerImages.length) % viewerImages.length;
+  photoFull.src = viewerImages[viewerIndex];
+  photoFull.alt = `${viewerTitle}, photo ${viewerIndex + 1} of ${viewerImages.length}`;
+  photoOriginal.href = viewerImages[viewerIndex];
+  photoCounter.textContent = `Photo ${viewerIndex + 1} of ${viewerImages.length}`;
+  photoPrevious.disabled = photoNext.disabled = viewerImages.length < 2;
+}
+
+function openPhotoViewer(images, index, title) {
+  if (!images.length) return;
+  viewerImages = images;
+  viewerTitle = title;
+  showViewerPhoto(index);
+  photoViewer.showModal();
+  document.body.classList.add('boat-dialog-open');
+  photoClose.focus();
+}
+
+function syncDialogScroll() {
+  document.body.classList.toggle('boat-dialog-open', boatModal.open || photoViewer.open);
+}
+
+photoClose.addEventListener('click', () => photoViewer.close());
+photoPrevious.addEventListener('click', () => showViewerPhoto(viewerIndex - 1));
+photoNext.addEventListener('click', () => showViewerPhoto(viewerIndex + 1));
+photoViewer.addEventListener('close', syncDialogScroll);
+boatModal.addEventListener('close', syncDialogScroll);
+photoViewer.addEventListener('click', (event) => {
+  if (event.target === photoViewer) photoViewer.close();
+});
+photoViewer.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    showViewerPhoto(viewerIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -24,8 +98,15 @@ function formatPrice(value) {
     : String(value);
 }
 
-function buildPhoto(image, title, className = 'boat-card-photo') {
-  const wrap = makeElement('div', className);
+function buildPhoto(image, title, className = 'boat-card-photo', onOpen) {
+  const wrap = makeElement(image && onOpen ? 'button' : 'div', className);
+  if (image && onOpen) {
+    wrap.type = 'button';
+    wrap.setAttribute('aria-label', `Enlarge ${title}`);
+    wrap.setAttribute('aria-haspopup', 'dialog');
+    wrap.addEventListener('click', onOpen);
+    wrap.appendChild(makeElement('span', 'photo-enlarge-label', 'View full photo ↗'));
+  }
   if (image) {
     const img = document.createElement('img');
     img.src = image;
@@ -43,9 +124,9 @@ function openBoat(boat) {
   modalContent.replaceChildren();
 
   const gallery = makeElement('div', 'boat-modal-gallery');
-  const images = [boat.cover_image, ...(Array.isArray(boat.gallery) ? boat.gallery : [])].filter(Boolean);
+  const images = boatImages(boat);
   if (images.length) {
-    images.forEach((src, index) => gallery.appendChild(buildPhoto(src, `${boat.year || ''} ${boat.make || ''} ${boat.model || ''} photo ${index + 1}`, 'boat-modal-photo')));
+    images.forEach((src, index) => gallery.appendChild(buildPhoto(src, `${boat.year || ''} ${boat.make || ''} ${boat.model || ''} photo ${index + 1}`, 'boat-modal-photo', () => openPhotoViewer(images, index, boat.title || 'Boat'))));
   } else {
     gallery.appendChild(buildPhoto('', boat.title || 'Boat', 'boat-modal-photo'));
   }
@@ -90,12 +171,13 @@ function openBoat(boat) {
 
   modalContent.append(gallery, details);
   boatModal.showModal();
+  syncDialogScroll();
 }
 
 function createBoatCard(boat) {
   const card = makeElement('article', 'boat-card');
   const title = boat.title || [boat.year, boat.make, boat.model].filter(Boolean).join(' ') || 'Boat for sale';
-  card.appendChild(buildPhoto(boat.cover_image, title));
+  card.appendChild(buildPhoto(boat.cover_image, title, 'boat-card-photo', () => openPhotoViewer(boatImages(boat), 0, title)));
 
   const body = makeElement('div', 'boat-card-body');
   const badges = makeElement('div', 'boat-badges');

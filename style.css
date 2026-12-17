@@ -1112,6 +1112,10 @@ select, input, textarea { font-family: inherit; }
 }
 .boat-card:hover { transform: translateY(-4px); box-shadow: 0 16px 38px rgba(13,31,53,0.12); }
 .boat-card-photo {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
   height: 230px;
   background: #dfe9f2;
   overflow: hidden;
@@ -1119,7 +1123,83 @@ select, input, textarea { font-family: inherit; }
   place-items: center;
 }
 .boat-card-photo img,
-.boat-modal-photo img { width: 100%; height: 100%; object-fit: cover; }
+.boat-modal-photo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.boat-card-photo img { min-width: 0; }
+button.boat-card-photo,
+button.boat-modal-photo { cursor: zoom-in; }
+.photo-enlarge-label {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 1;
+  padding: 0.45rem 0.65rem;
+  border-radius: 4px;
+  color: #fff;
+  background: #102c46;
+  font: 700 0.75rem var(--font-body, sans-serif);
+  pointer-events: none;
+}
+.boat-dialog-open { overflow: hidden; }
+.photo-viewer {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  background: #081522;
+}
+.photo-viewer[open] { display: flex; flex-direction: column; }
+.photo-viewer::backdrop { background: #081522; }
+.photo-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+}
+.photo-viewer-counter { margin-right: auto; font-size: 0.875rem; }
+.photo-viewer-original { color: #fff; text-decoration: underline; font-size: 0.875rem; }
+.photo-viewer-control {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid #728596;
+  border-radius: 6px;
+  color: #fff;
+  background: #183248;
+  font: 700 1rem var(--font-body, sans-serif);
+  cursor: pointer;
+}
+.photo-viewer-control:disabled { opacity: 0.4; cursor: default; }
+.photo-viewer-stage {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 0.5rem;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  padding: 0 0.5rem max(0.75rem, env(safe-area-inset-bottom));
+}
+.photo-viewer-image { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.photo-viewer :focus-visible,
+button.boat-card-photo:focus-visible,
+button.boat-modal-photo:focus-visible { outline: 3px solid #ef8a24; outline-offset: -3px; }
+@media (max-width: 680px) {
+  .photo-viewer-stage { position: relative; grid-template-columns: minmax(0, 1fr); padding-bottom: max(4.5rem, env(safe-area-inset-bottom)); }
+  .photo-viewer-stage .photo-viewer-control { position: absolute; bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .photo-viewer-stage .photo-viewer-control:first-child { right: calc(50% + 0.5rem); }
+  .photo-viewer-stage .photo-viewer-control:last-child { left: calc(50% + 0.5rem); }
+}
+@media (max-width: 400px) {
+  .photo-viewer-toolbar { gap: 0.5rem; }
+  .photo-viewer-counter,
+  .photo-viewer-original { font-size: 0.75rem; }
+}
 .photo-coming-soon {
   color: var(--text-muted);
   font-size: 0.78rem;
@@ -1240,7 +1320,7 @@ select, input, textarea { font-family: inherit; }
   overflow-y: auto;
   background: var(--surface2);
 }
-.boat-modal-photo { min-height: 320px; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; }
+.boat-modal-photo { position: relative; width: 100%; height: 360px; padding: 0; border: 0; background: var(--surface2); display: grid; place-items: center; overflow: hidden; }
 .boat-modal-photo + .boat-modal-photo { border-top: 4px solid #fff; }
 .boat-modal-details { padding: clamp(2rem, 5vw, 3.5rem); overflow-y: auto; }
 .boat-modal-details h2 {
